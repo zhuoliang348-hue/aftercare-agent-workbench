@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#121b35" />
+    <title>Aftercare Lab · 售后协作台</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%23216651'/%3E%3Cpath d='m11 28 9-18 9 18m-14-7h10' stroke='white' fill='none' stroke-width='3'/%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="/static/styles.css" />
+    <script defer src="/static/app.js"></script>
+  </head>
+  <body>
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="Aftercare Lab 首页"
+        ><span class="brand-symbol">a<span>↗</span></span
+        ><span
+          >aftercare<span class="brand-lab">LAB / 售后协作台</span></span
+        ></a
+      >
+      <div class="nav-label">WORKSPACE</div>
+      <nav aria-label="主导航">
+        <button class="nav-item active" data-page="workspace">
+          <span class="nav-icon">◫</span>售后工作台<span class="nav-dot"></span>
+        </button>
+        <button class="nav-item" data-page="receipts">
+          <span class="nav-icon">▤</span>售后记录
+        </button>
+        <button class="nav-item" data-page="policies">
+          <span class="nav-icon">▧</span>政策中心
+        </button>
+        <button class="nav-item" data-page="evaluation">
+          <span class="nav-icon">⌁</span>评测实验
+        </button>
+      </nav>
+      <div class="sidebar-note">
+        <span class="tiny-label">BUILT TO BE VERIFIED</span>
+        <p>每一步有依据，<br />每一次执行可核验。</p>
+        <div class="engine-tag"><i></i>LangGraph Harness</div>
+      </div>
+      <div class="profile">
+        <span class="avatar">林</span>
+        <div><strong>林小满</strong><span>演示客户 · C001</span></div>
+        <span class="profile-mark">DEMO</span>
+      </div>
+    </aside>
+    <div class="main-shell">
+      <header class="topbar">
+        <div class="breadcrumb">
+          工作空间 <span>/</span> <strong id="page-crumb">售后工作台</strong>
+        </div>
+        <div class="top-actions">
+          <span class="connection"
+            ><i></i><span id="mode-label">正在连接</span></span
+          ><button
+            id="model-settings"
+            class="icon-button"
+            aria-label="查看模型接入说明"
+          >
+            模型接入 ↗
+          </button>
+        </div>
+      </header>
+      <main>
+        <section class="page-heading">
+          <div>
+            <div class="eyebrow" id="page-eyebrow">SERVICE OPERATIONS</div>
+            <h1 id="page-title">售后有协作，执行有把握。</h1>
+            <p id="page-subtitle">
+              协调、政策与订单核查，从一句诉求到一份可确认的方案。
+            </p>
+          </div>
+          <span class="version-badge">AFTERCARE LAB <b>v0.2</b></span>
+        </section>
+        <div id="global-banner" class="demo-banner">
+          <span class="banner-icon">i</span
+          ><span
+            ><strong>免费演示环境</strong> ·
+            使用模拟订单和规则解析，不调用大模型；所有售后均为本地仿真操作。</span
+          >
+        </div>
+        <section id="workspace-page" class="page">
+          <div class="metrics">
+            <article>
+              <span>当前客户订单</span>
+              <div>
+                <strong id="metric-orders">—</strong><small>可查询</small>
+              </div>
+            </article>
+            <article>
+              <span>待确认 / 待补充</span>
+              <div>
+                <strong id="metric-pending">—</strong
+                ><small>等待你的决定</small>
+              </div>
+            </article>
+            <article>
+              <span>已完成任务</span>
+              <div>
+                <strong id="metric-completed">—</strong
+                ><small>含订单查询</small>
+              </div>
+            </article>
+            <article>
+              <span>已创建售后单</span>
+              <div>
+                <strong id="metric-receipts">—</strong><small>回执可追溯</small>
+              </div>
+            </article>
+          </div>
+          <div class="team-bar">
+            <div class="team-bar-copy">
+              <span class="eyebrow">YOUR AGENT TEAM</span>
+              <h2>一个请求，三种视角。</h2>
+              <p>独立核查 · 协调汇总 · 由你确认</p>
+            </div>
+            <div class="team-members">
+              <span class="member coordinator" title="协调 Agent">协</span
+              ><span class="member policy" title="政策核查 Agent">策</span
+              ><span class="member fulfillment" title="订单核查 Agent">单</span
+              ><span>售后协作团队<small>LangGraph · 持久化工作流</small></span>
+            </div>
+            <label class="strategy-control"
+              >处理方式<select id="strategy">
+                <option value="multi">多 Agent 协作</option>
+                <option value="single">单 Agent</option>
+              </select></label
+            >
+          </div>
+          <div class="work-grid">
+            <aside class="panel orders-panel">
+              <div class="panel-heading">
+                <h2>演示订单 <span id="order-count" class="count">0</span></h2>
+                <span class="small-muted">选择上下文</span>
+              </div>
+              <div id="orders" class="orders-list">
+                <div class="skeleton"></div>
+              </div>
+              <div class="history-header">
+                <h3>最近任务</h3>
+                <button id="refresh" class="text-button">刷新 ↻</button>
+              </div>
+              <div id="history" class="history-list"></div>
+            </aside>
+            <section class="panel conversation-panel">
+              <div class="panel-heading">
+                <div class="agent-heading">
+                  <span class="agent-icon">✳</span>
+                  <div>
+                    <h2>售后协作助手</h2>
+                    <span id="agent-subtitle">先核验，再执行</span>
+                  </div>
+                </div>
+                <button class="small-button" id="new-run">＋ 新申请</button>
+              </div>
+              <div class="flow-steps" id="flow-steps">
+                <span>01 理解诉求</span><i></i><span>02 团队核查</span><i></i
+                ><span>03 你的确认</span><i></i><span>04 执行核验</span>
+              </div>
+              <div
+                id="conversation"
+                class="conversation"
+                aria-live="polite"
+              ></div>
+              <form id="composer" class="composer">
+                <div id="selected-context" class="selected-context"></div>
+                <label for="message" class="sr-only">输入售后诉求</label
+                ><textarea
+                  id="message"
+                  rows="3"
+                  maxlength="2000"
+                  placeholder="例如：退掉 O1001 的一条数据线，买错了，其他商品保留。"
+                ></textarea>
+                <div class="composer-footer">
+                  <span id="composer-hint">Enter 发送 · Shift + Enter 换行</span
+                  ><button type="submit" id="send" class="primary-button">
+                    发送申请 <span>↗</span>
+                  </button>
+                </div>
+              </form>
+              <details class="experiment-options">
+                <summary>
+                  恢复实验 <span>验证提交超时后的安全重试</span>
+                </summary>
+                <div>
+                  <label class="checkbox-label"
+                    ><input
+                      type="checkbox"
+                      id="simulate-timeout"
+                    />提交后模拟一次响应超时</label
+                  >
+                  <p>
+                    团队结论参与核查；后台规则与明确确认仍是执行前提。故障仅影响响应，用于验证恢复后不重复写入。
+                  </p>
+                </div>
+              </details>
+            </section>
+            <aside class="panel trace-panel">
+              <div class="panel-heading">
+                <h2>协作与执行</h2>
+                <span class="live-badge"><i></i>TRACE</span>
+              </div>
+              <div id="run-info" class="run-info">
+                创建申请后，每一步执行将在这里记录。
+              </div>
+              <div id="team-results" class="team-results"></div>
+              <div class="trace-section-title">
+                执行时间线 <span>可展开查看依据</span>
+              </div>
+              <div id="trace" class="trace-list">
+                <div class="trace-empty">
+                  <span>⌁</span>
+                  <p>一条可以检查的执行路径</p>
+                  <small>工具调用 · 规则依据 · 确认 · 回执</small>
+                </div>
+              </div>
+              <div id="usage" class="trace-usage">演示模式模型调用：0 次</div>
+            </aside>
+          </div>
+        </section>
+        <section id="receipts-page" class="page" hidden>
+          <div class="panel full-panel">
+            <div class="panel-heading">
+              <h2>售后业务回执</h2>
+              <span class="small-muted">仅展示当前演示客户</span>
+            </div>
+            <div id="receipts-content"></div>
+          </div>
+        </section>
+        <section id="policies-page" class="page" hidden>
+          <div id="policies-content" class="policy-grid"></div>
+        </section>
+        <section id="evaluation-page" class="page" hidden>
+          <section class="panel model-eval-panel">
+            <div class="panel-heading">
+              <h2>真实模型评测</h2>
+              <span class="count" id="model-eval-config">读取配置…</span>
+            </div>
+            <div class="model-eval-body">
+              <p class="model-eval-description">
+                用口语、否定、改口和多轮澄清检验模型的结构化计划与业务结果。每个案例使用新的测试订单，不改变工作台数据。
+              </p>
+              <p class="model-eval-notice" id="model-eval-notice">
+                会调用已配置的模型并产生服务商费用；总调用上限覆盖整批测试。
+              </p>
+              <div id="model-cases" class="model-case-grid"></div>
+              <div class="model-eval-controls">
+                <label
+                  >评测策略<select id="model-eval-strategy">
+                    <option value="multi">多 Agent 协作</option>
+                    <option value="single">单 Agent</option>
+                  </select></label
+                >
+                <label
+                  >整批调用上限
+                  <select id="model-call-budget">
+                    <option value="24">24 次</option>
+                    <option value="64" selected>64 次</option>
+                    <option value="96">96 次</option>
+                    <option value="160">160 次</option>
+                  </select></label
+                ><button class="secondary-button" id="select-model-smoke">
+                  选择基础 6 项</button
+                ><button class="secondary-button" id="select-model-all">
+                  选择全部 12 项</button
+                ><button
+                  class="primary-button"
+                  id="run-model-evaluation"
+                  disabled
+                >
+                  运行真实模型评测 ↗</button
+                ><button
+                  class="secondary-button"
+                  id="cancel-model-evaluation"
+                  hidden
+                >
+                  停止后续调用
+                </button>
+              </div>
+              <div id="model-evaluation-content" aria-live="polite"></div>
+            </div>
+          </section>
+          <div class="panel eval-intro">
+            <div>
+              <span class="eyebrow">OFFLINE REGRESSION</span>
+              <h2>规则与恢复回归。</h2>
+              <p>
+                24 个独立场景，验证多 Agent
+                流程中的规则、确认与恢复。使用隔离订单运行，不更改工作台数据。
+              </p>
+              <p class="small-muted">
+                此按钮始终运行免费规则回归，不调用大模型。
+              </p>
+            </div>
+            <button id="run-evaluation" class="primary-button">
+              运行离线评测 ↗
+            </button>
+          </div>
+          <div id="evaluation-content"></div>
+        </section>
+        <footer class="page-footer">
+          <span>AFTERCARE LAB · 一个可验证的 Agent 应用实验</span
+          ><span>模拟身份 · 模拟支付与物流 · 本地持久化</span>
+        </footer>
+      </main>
+    </div>
+    <dialog id="settings-dialog">
+      <button id="close-settings" class="dialog-close" aria-label="关闭">
+        ×
+      </button>
+      <div class="eyebrow">MODEL CONNECTION</div>
+      <h2>接入你自己的模型</h2>
+      <p>
+        默认免费规则演示可直接运行。真实 Agent 模式支持具备工具调用能力的 Chat
+        Completions 兼容接口。
+      </p>
+      <ol>
+        <li>复制项目中的 <code>.env.example</code> 为 <code>.env</code>。</li>
+        <li>
+          填写
+          <code>LLM_BASE_URL</code
+          >、<code>LLM_MODEL</code>、<code>LLM_API_KEY</code>。
+        </li>
+        <li>
+          将 <code>AGENT_MODE</code> 改为 <code>llm</code>，重新创建容器。
+        </li>
+      </ol>
+      <pre>docker compose up -d --force-recreate</pre>
+      <p class="small-muted">
+        密钥仅保存在本地配置中，不通过页面提交。模型调用会产生对应服务商的费用。多
+        Agent 默认共享每任务 12 次调用预算；单 Agent 默认 6 次。可通过
+        LLM_TEAM_MAX_CALLS 调整团队预算。
+      </p>
+      <div id="settings-status" class="settings-status"></div>
+    </dialog>
+    <div id="toast" role="status" class="toast" hidden></div>
+  </body>
+</html>

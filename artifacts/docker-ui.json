@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "mode": "deployed-app-no-model-calls",
+  "version": "0.2.0",
+  "checks": [
+    "two available strategies",
+    "24 free isolated cases",
+    "three team roles",
+    "example preserves selected strategy",
+    "new request defaults to multi",
+    "evaluation report or empty state",
+    "mobile layouts",
+    "no browser errors",
+    "business data unchanged",
+    "model evaluation unchanged"
+  ],
+  "screenshots": 3
+}

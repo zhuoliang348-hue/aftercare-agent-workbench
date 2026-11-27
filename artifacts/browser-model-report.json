@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "mode": "mock-browser-no-provider-calls",
+  "checks": [
+    "multi-agent default",
+    "visible interpretation",
+    "synthetic role reports and role metrics",
+    "disagreement hides approval",
+    "saved read-only task cannot execute",
+    "12 selectable cases",
+    "6-case default",
+    "shared budget request",
+    "running controls",
+    "cancellation",
+    "failed assertion diagnostics",
+    "JSON download",
+    "mobile overflow",
+    "disabled unconfigured model",
+    "no browser errors"
+  ]
+}
