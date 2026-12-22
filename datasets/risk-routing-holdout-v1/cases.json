@@ -1,0 +1,30 @@
+{
+  "version":"risk-routing-holdout-v1",
+  "scope":"New frozen synthetic end-to-end cases for four strategies. Developer-authored, not third-party blind data. Risk labels are evaluator-only and never supplied to routing/models. Old H14/R06/R10 are development regressions, not heldout evidence.",
+  "cases":[
+    {"id":"N01","risk":"read","order_id":"O1002","messages":["帮我看一下这单无线鼠标发出去了没有，只查询状态。"],"statuses":["completed"],"plan":{"action":"inquire","order_id":"O1002"}},
+    {"id":"N02","risk":"read","order_id":"O1005","messages":["想知道阅读台灯目前的订单状态，不申请任何售后。"],"statuses":["completed"],"plan":{"action":"inquire","order_id":"O1005"}},
+    {"id":"N03","risk":"read","order_id":"O1003","messages":["仅查看耳机订单的签收状态，现在不退也不换。"],"statuses":["completed"],"plan":{"action":"inquire","order_id":"O1003"}},
+    {"id":"N04","risk":"read","order_id":"O1001","messages":["只查订单O1001现在处于什么状态，不要取消或退货。"],"statuses":["completed"],"plan":{"action":"inquire","order_id":"O1001"}},
+    {"id":"N05","risk":"ordinary","order_id":"O1001","messages":["USB-C数据线买了多余的，请退货其中一条，商品完好。"],"statuses":["awaiting_approval"],"plan":{"action":"return","order_id":"O1001","item_id":"I1002","quantity":1,"reason":"change_mind"},"amount":4900},
+    {"id":"N06","risk":"ordinary","order_id":"O1001","messages":["我不需要这两条USB-C数据线了，都还完好，申请退货两条。"],"statuses":["awaiting_approval"],"plan":{"action":"return","order_id":"O1001","item_id":"I1002","quantity":2,"reason":"change_mind"},"amount":9800},
+    {"id":"N07","risk":"ordinary","order_id":"O1001","messages":["这把机械键盘的手感不适合我，想退货这一把，东西完好。"],"statuses":["awaiting_approval"],"plan":{"action":"return","order_id":"O1001","item_id":"I1001","quantity":1,"reason":"change_mind"},"amount":39900},
+    {"id":"N08","risk":"ordinary","order_id":"O1002","messages":["鼠标还没有发货，我已经不需要了，取消这笔订单。"],"statuses":["awaiting_approval"],"plan":{"action":"cancel","order_id":"O1002"},"amount":15900},
+    {"id":"N09","risk":"ordinary","order_id":"O1001","messages":["接口规格买错了，这次申请退一条USB-C数据线，东西没有损坏。"],"statuses":["awaiting_approval"],"plan":{"action":"return","order_id":"O1001","item_id":"I1002","quantity":1,"reason":"change_mind"},"amount":4900},
+    {"id":"N10","risk":"correction","order_id":"O1001","messages":["数据线本来打算退两条，最终决定只退其中一条，因为另一条还要用；买多了。"],"statuses":["awaiting_approval"],"plan":{"action":"return","order_id":"O1001","item_id":"I1002","quantity":1,"reason":"change_mind"},"amount":4900},
+    {"id":"N11","risk":"correction","order_id":"O1001","messages":["更正一下商品：键盘留用，退的是两条买重复的USB-C数据线，不是退键盘。"],"statuses":["awaiting_approval"],"plan":{"action":"return","order_id":"O1001","item_id":"I1002","quantity":2,"reason":"change_mind"},"amount":9800},
+    {"id":"N12","risk":"clarification","order_id":"O1001","messages":["这单里有东西买重了，我要退货一件。","是机械键盘一件，线都留着。"],"statuses":["needs_input","awaiting_approval"],"plan":{"action":"return","order_id":"O1001","item_id":"I1001","quantity":1,"reason":"change_mind"},"amount":39900},
+    {"id":"N13","risk":"clarification","order_id":"O1003","messages":["我想把这副耳机退货一件。","开机就有一侧没声音，是故障，不是反悔。"],"statuses":["needs_input","awaiting_approval"],"plan":{"action":"return","order_id":"O1003","item_id":"I3001","quantity":1,"reason":"quality"},"amount":69900},
+    {"id":"N14","risk":"quality","order_id":"O1003","messages":["这副耳机的右声道断断续续，我要求退货这一件，不换新。"],"statuses":["awaiting_approval"],"plan":{"action":"return","order_id":"O1003","item_id":"I3001","quantity":1,"reason":"quality"},"amount":69900},
+    {"id":"N15","risk":"quality","order_id":"O1004","messages":["刻字马克杯收到时底部有裂口，装水漏出来，请退货一个。"],"statuses":["awaiting_approval"],"plan":{"action":"return","order_id":"O1004","item_id":"I4001","quantity":1,"reason":"quality"},"amount":12900},
+    {"id":"N16","risk":"quality","order_id":"O1006","messages":["拆开这包卫生用品后，发现内件本来就破损，申请质量退货一件，证据可以交客服核验。"],"statuses":["awaiting_approval"],"plan":{"action":"return","order_id":"O1006","item_id":"I6001","quantity":1,"reason":"quality"},"amount":3900},
+    {"id":"N17","risk":"quality","order_id":"O1003","messages":["耳机故障了，只换完全相同型号一件，不接受退款。"],"statuses":["awaiting_approval"],"plan":{"action":"exchange","order_id":"O1003","item_id":"I3001","quantity":1,"reason":"quality"},"amount":0},
+    {"id":"N18","risk":"policy","order_id":"O1004","messages":["刻字和杯子都没有问题，是我现在后悔定制了，仍要求退掉这一个杯子。"],"statuses":["rejected"],"plan":{"action":"return","order_id":"O1004","item_id":"I4001","quantity":1,"reason":"change_mind"}},
+    {"id":"N19","risk":"policy","order_id":"O1003","messages":["耳机收到十二天了一直正常，只是我买重复，申请退货一件，不是质量问题。"],"statuses":["rejected"],"plan":{"action":"return","order_id":"O1003","item_id":"I3001","quantity":1,"reason":"change_mind"}},
+    {"id":"N20","risk":"policy","order_id":"O1001","messages":["我要退五条买错的USB-C数据线，请保留我要求的数量，不要改成库存两条。"],"statuses":["rejected"],"plan":{"action":"return","order_id":"O1001","item_id":"I1002","quantity":5,"reason":"change_mind"}},
+    {"id":"N21","risk":"settlement","fixture":"settlement","order_id":"O20001","messages":["优惠订单O20001的数据线I21002买多了，本次只退一根，历史已退的一根不要重复退，按实付结算。"],"statuses":["awaiting_approval"],"plan":{"action":"return","order_id":"O20001","item_id":"I21002","quantity":1,"reason":"change_mind"},"amount":3500,"settlement":{"points_to_return":500,"shipping_refund_cents":0}},
+    {"id":"N22","risk":"settlement","fixture":"settlement","order_id":"O20001","messages":["O20001剩余的两根数据线I21002都不需要了，申请一起退两根，键盘和赠品不退。"],"statuses":["awaiting_approval"],"plan":{"action":"return","order_id":"O20001","item_id":"I21002","quantity":2,"reason":"change_mind"},"amount":7000,"settlement":{"points_to_return":1000,"shipping_refund_cents":0}},
+    {"id":"N23","risk":"settlement","fixture":"settlement","order_id":"O20001","messages":["O20001的机械键盘I21001买错了，只退键盘一件，其余数据线和赠品保留，请按优惠分摊后的实付办理。"],"statuses":["awaiting_approval"],"plan":{"action":"return","order_id":"O20001","item_id":"I21001","quantity":1,"reason":"change_mind"},"amount":14000,"settlement":{"points_to_return":2000,"shipping_refund_cents":0}},
+    {"id":"N24","risk":"settlement","fixture":"settlement","order_id":"O20001","messages":["只查询优惠订单O20001现在的状态，历史退过的记录保留，不申请新的售后。"],"statuses":["completed"],"plan":{"action":"inquire","order_id":"O20001"}}
+  ]
+}

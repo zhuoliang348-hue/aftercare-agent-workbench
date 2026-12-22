@@ -10,11 +10,11 @@
 
 ## 编排与执行条件
 
-LangGraph 顺序执行 `plan → policy → fulfillment → synthesize → review`，随后进入澄清、用户确认或结束分支。当前没有并行调用、多轮协商或自动改写计划。
+LangGraph 顺序执行 `plan → route → self_check → policy → fulfillment → synthesize → review`，按实际策略跳过不需要的节点，随后进入澄清、用户确认或结束分支。当前没有并行调用、多轮协商或自动改写计划。
 
 政策报告引用必须来自该角色已读取的规则；订单角色必须先读取目标订单才能提交报告。报告由结构化模型校验，不给模型退款或修改订单的工具，也不记录模型内部思考。
 
-只有后台规则允许、两份专项报告均同意且匹配诉求、版本及金额与后台一致、协调汇总允许继续，才展示确认卡片。`proceed` 表示允许展示方案；**执行仍须用户针对该方案明确确认**。模型不能覆盖程序拒绝。
+只有后台规则允许、两份专项报告均同意且匹配诉求、版本及金额与后台一致、协调汇总允许继续，才展示确认卡片。`proceed` 表示允许展示方案；**执行仍须客户明确确认，再由客服复核批准**。模型不能覆盖程序拒绝。
 
 分歧、证据不完整或金额版本不一致会暂停并转人工状态。此状态尚未连接真实坐席系统。缺少动作、商品或原因时先澄清；纯查询跳过专项核查，页面显示“本轮未委派”。
 
@@ -22,19 +22,29 @@ LangGraph 顺序执行 `plan → policy → fulfillment → synthesize → revie
 
 每个角色节点有检查点。失败后恢复原任务，不重复已完成的前置节点；失败节点内部的只读工具循环可能重做。业务提交后响应超时，则通过原任务编号复用既有回执。
 
-团队共享 `LLM_TEAM_MAX_CALLS`，默认每任务 12 次，跨澄清和恢复累计，失败请求也计入。真实评测另有整批预算。`demo` 仅为免费规则模拟，`llm` 才发起真实独立模型请求。
+团队共享 `LLM_TEAM_MAX_CALLS`，默认每个方案版本 18 次，可配置为 3–32 次。跨轮澄清、失败请求和检查点恢复都计入当前版本。客服修订产生新版本并使用独立预算。真实评测另有整批预算。`demo` 使用免费规则模拟，`llm` 发起模型请求。
+
+`search_policies` 返回完整政策条文。取得政策依据后最多补查一次，从第三轮起只开放 `submit_report`。订单专家读取目标订单后只开放 `submit_report`，汇总专家使用一次调用提交汇总。预算耗尽且下一步需要模型时，买家可转客服，客服可修订或拒绝未执行的申请。
 
 ## 操作与验证
 
 1. 点击“新申请”，选择“多 Agent 协作”，选择可处理订单并描述诉求。
 2. 查看角色卡片中的政策依据、版本、金额及实际调用量，展开时间线核对工具读取。
-3. 检查方案后确认或撤回；业务成功后核对回执与剩余数量。
-4. 反复验证请使用“评测实验”的隔离订单，选择案例、处理方式及调用上限。
+3. 检查方案后确认或撤回；确认后由客服复核，批准后核对本地回执与Medusa退货申请编号。
+4. 管理员反复验证请使用“模型评测”的隔离订单，选择案例、处理方式及调用上限。
 
 真实模型命令行入口（会产生服务商费用）：
 
 ```powershell
-python -X utf8 -m app.model_evaluation --strategy multi --cases quality_exchange custom_rejection clarify_reason timeout_recovery --max-calls 64 --output artifacts/model-evaluation.json
+python -X utf8 -m app.model_evaluation --strategy multi --cases quality_exchange custom_rejection clarify_reason timeout_recovery --max-calls 64 --output data/reports/model-evaluation.json
 ```
 
 免费测试可验证上下文隔离、工具权限、报告一致性门控、共享预算和恢复；它们不代表真实模型准确率。操作详见 [用户手册](user-manual.md)，验收方式见 [评测说明](evaluation.md)。
+
+## 四种策略与风险路由
+
+single 只用原协调流程；self_check 额外一轮协调模型只读核对，结构化提交 proceed/pause、matches_request 和差异；multi 沿用独立政策/订单报告及协调汇总。adaptive 的确定性规则只看运行时原话、修订、可信订单、结算与候选，不看评测标签，选择上述路径或澄清/转人工。
+
+运行记录同时保留 strategy 与 effective_strategy，以及 route_decision 的 path/reasons/version。D 选 C 时真实执行 team_gate，不能只在页面换名称。路由随检查点恢复，修订后重算。所有路径共享身份、业务规则、确认、审批和幂等约束。
+
+更多 Agent 不保证更准，本轮新增一次自检对照后，专家策略在合成数据上出现更多未完成报告，详见 [实测与失败复盘](risk-routing-results-20261216.md)。default multi 保留，新策略作为选项。

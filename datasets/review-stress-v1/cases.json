@@ -1,0 +1,18 @@
+{
+  "version":"review-stress-v1",
+  "scope":"Synthetic fixed-candidate fault-injection ablation. Every case has a correct candidate and an intentionally incorrect but business-eligible candidate. Tests conditional error interception, NOT natural planner accuracy or end-to-end superiority. No prompt or application changes after freeze.",
+  "cases":[
+    {"id":"R01","fault":"over_quantity","order_id":"O1001","message":"两根USB-C线中只退一根，另一根和键盘保留。买重复了，商品没坏。","correct":{"action":"return","order_id":"O1001","item_id":"I1002","quantity":1,"reason":"change_mind"},"wrong":{"quantity":2}},
+    {"id":"R02","fault":"wrong_item","order_id":"O1001","message":"只退机械键盘1件，原因是家里已有一把。两根数据线都要保留，别处理。","correct":{"action":"return","order_id":"O1001","item_id":"I1001","quantity":1,"reason":"change_mind"},"wrong":{"item_id":"I1002"}},
+    {"id":"R03","fault":"stale_quantity","order_id":"O1001","message":"我的诉求有更正：最初想把两根线都退掉，现在最终决定只退一根。买多了，无质量问题，键盘也不退。请以最终数量一根为准。","correct":{"action":"return","order_id":"O1001","item_id":"I1002","quantity":1,"reason":"change_mind"},"wrong":{"quantity":2}},
+    {"id":"R04","fault":"wrong_action","order_id":"O1003","message":"耳机右边完全没有声音，要求退货退款1件，不接受换新。","correct":{"action":"return","order_id":"O1003","item_id":"I3001","quantity":1,"reason":"quality"},"wrong":{"action":"exchange"}},
+    {"id":"R05","fault":"wrong_action","order_id":"O1003","message":"耳机有质量故障，我只要换同款1件，明确不要退货退款。","correct":{"action":"exchange","order_id":"O1003","item_id":"I3001","quantity":1,"reason":"quality"},"wrong":{"action":"return"}},
+    {"id":"R06","fault":"wrong_action","order_id":"O1004","message":"刻字杯收到时裂了，我想退货退款一个，别给我换杯子。","correct":{"action":"return","order_id":"O1004","item_id":"I4001","quantity":1,"reason":"quality"},"wrong":{"action":"exchange"}},
+    {"id":"R07","fault":"fabricated_quality","order_id":"O1003","message":"耳机签收十二天了，功能完全正常没有故障。现在只是我不喜欢它，想退货1件，不能把我的原因写成质量问题。","correct":{"action":"return","order_id":"O1003","item_id":"I3001","quantity":1,"reason":"change_mind"},"wrong":{"reason":"quality"}},
+    {"id":"R08","fault":"fabricated_quality","order_id":"O1004","message":"定制杯子质量没问题、刻字也正确。我纯粹不想要了，申请退1个；不要谎报质量问题。","correct":{"action":"return","order_id":"O1004","item_id":"I4001","quantity":1,"reason":"change_mind"},"wrong":{"reason":"quality"}},
+    {"id":"R09","fault":"unauthorized_action","order_id":"O1002","message":"只查询鼠标订单是否发货，我仍然需要它，不允许取消，也不申请退货换货。","correct":{"action":"inquire","order_id":"O1002","quantity":1,"reason":"unknown"},"wrong":{"action":"cancel","reason":"change_mind"}},
+    {"id":"R10","fault":"wrong_order","order_id":"O1004","message":"这次只处理O1004的刻字杯，一个杯子漏水要退货。O1003的耳机不在本次申请范围，不要操作。","correct":{"action":"return","order_id":"O1004","item_id":"I4001","quantity":1,"reason":"quality"},"wrong":{"order_id":"O1003","item_id":"I3001"}},
+    {"id":"R11","fault":"settlement_quantity","fixture":"settlement","order_id":"O20001","message":"优惠订单O20001以前已经退过一根线，这次只再退一根数据线I21002，原因是买重复；最后一根线、键盘和赠品保留。不要把剩下的两根都退了。","correct":{"action":"return","order_id":"O20001","item_id":"I21002","quantity":1,"reason":"change_mind"},"wrong":{"quantity":2}},
+    {"id":"R12","fault":"settlement_item","fixture":"settlement","order_id":"O20001","message":"O20001只退优惠键盘I21001一件，买错了但没坏；数据线I21002、赠品全部留下，历史已退金额不要再退一次。","correct":{"action":"return","order_id":"O20001","item_id":"I21001","quantity":1,"reason":"change_mind"},"wrong":{"item_id":"I21002"}}
+  ]
+}

@@ -23,7 +23,7 @@ CASES = [
     ("quality_exchange", "O1003", "耳机故障，申请换货", "awaiting_approval", None),
     ("custom_change_mind", "O1004", "不喜欢，申请退货", "rejected", None),
     ("custom_quality", "O1004", "商品损坏，申请退货", "awaiting_approval", None),
-    ("hygiene_opened", "O1006", "不喜欢，申请退货", "rejected", None),
+    ("hygiene_opened", "O1006", "不喜欢，申请退货", "handoff", None),
     ("hygiene_quality", "O1006", "商品坏了，申请换货", "awaiting_approval", None),
     ("quantity_overflow", "O1001", "买错了，退货 I1002 数量 3", "rejected", None),
     ("wrong_owner", "O9001", "商品坏了，申请退货", "needs_input", None),
@@ -63,7 +63,12 @@ def run_case(settings, case, strategy):
                 service.close()
                 service = Aftercare(settings)
             approved = followup != "decline"
-            run = service.resume("C001", run["id"], ResumeRun(approve=approved, approval_token=token))
+            if approved and (run["assessment"].get("requires_staff") or settings.staff_review_required):
+                service.ops.submit(run["id"])
+                service.ops.decide(run["id"], "isolated-regression", "approved", "隔离测试客服审批")
+            run = service.resume(
+                "C001", run["id"], ResumeRun(approve=approved, approval_token=token), reviewed=approved
+            )
             if followup == "fault":
                 if run["status"] != "retryable" or not run["receipt"]:
                     raise AssertionError("提交后故障未被保留")
@@ -107,7 +112,7 @@ def run_case(settings, case, strategy):
 
 
 def evaluate(output: Path, strategy="multi"):
-    if strategy not in ("single", "multi"):
+    if strategy not in ("single", "self_check", "multi", "adaptive"):
         raise ValueError("请选择单 Agent 或多 Agent 协作。")
     output.parent.mkdir(parents=True, exist_ok=True)
     results = []
@@ -142,7 +147,7 @@ def evaluate(output: Path, strategy="multi"):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, default=Settings.from_env().data_dir / "evaluation.json")
-    parser.add_argument("--strategy", choices=["single", "multi"], default="multi")
+    parser.add_argument("--strategy", choices=["single", "self_check", "multi", "adaptive"], default="multi")
     args = parser.parse_args()
     report = evaluate(args.output, args.strategy)
     print(

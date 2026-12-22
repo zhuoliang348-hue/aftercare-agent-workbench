@@ -18,7 +18,7 @@ def import_report(source, data_dir):
     if report.get("status") != "completed" or report.get("mode") != "llm":
         raise ValueError("Only completed model evaluation reports can be imported")
     strategy = report.get("strategy")
-    if strategy not in ("single", "multi") or any(
+    if strategy not in ("single", "self_check", "multi", "adaptive") or any(
         row.get("strategy") != strategy for row in report.get("cases", [])
     ):
         raise ValueError("The report must use one supported strategy")

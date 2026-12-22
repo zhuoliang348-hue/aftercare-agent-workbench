@@ -1,0 +1,7 @@
+# Reuse the already installed, pinned Medusa 2.18 dependency image for isolated acceptance.
+FROM aftercare-commerce-medusa:latest
+WORKDIR /srv/medusa
+COPY src ./src
+COPY scripts ./scripts
+COPY migrations ./migrations
+CMD ["sh", "-c", "npx medusa db:migrate && node scripts/migrate-aftercare.cjs && npx medusa develop --host 0.0.0.0"]

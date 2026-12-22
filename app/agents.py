@@ -8,9 +8,15 @@ import httpx
 from .models import Plan
 from .policies import get_policy, search_policies
 from .prompts import COORDINATOR_PROMPT, PROMPT_VERSION
+from .routing import asks_about_order, policy_question, write_intent
+from .strategies import call_limit
 
 
 class ModelFailure(Exception):
+    pass
+
+
+class ModelBudgetExhausted(ModelFailure):
     pass
 
 
@@ -35,7 +41,7 @@ READ_TOOLS = [
     tool(
         "get_order", "查询当前客户指定订单的状态、商品、数量", {"order_id": {"type": "string"}}, ["order_id"]
     ),
-    tool("search_policies", "按问题检索虚构商店售后规则", {"query": {"type": "string"}}, ["query"]),
+    tool("search_policies", "按问题检索售后执行规则与官方法规依据", {"query": {"type": "string"}}, ["query"]),
     tool("get_policy", "读取一条具体规则", {"policy_id": {"type": "string"}}, ["policy_id"]),
 ]
 
@@ -56,6 +62,18 @@ class Agents:
         elif name == "get_order":
             value = self.store.order(state["customer_id"], str(args.get("order_id", "")))
             value = value or {"error": "当前客户未找到该订单"}
+            proposal = state.get("plan") or {}
+            if (
+                value.get("settlement")
+                and proposal.get("item_id")
+                and proposal.get("order_id") == value.get("id")
+            ):
+                from .settlement import quote
+
+                try:
+                    value["refund_quote"] = quote(value, proposal["item_id"], proposal["quantity"])
+                except ValueError as exc:
+                    value["refund_quote"] = {"error": str(exc)}
         elif name == "search_policies":
             value = search_policies(str(args.get("query", "")))
         elif name == "get_policy":
@@ -66,10 +84,12 @@ class Agents:
         return value
 
     def ask(self, state, actor, messages, tools):
-        calls = sum(e["kind"] == "model" for e in self.store.events(state["run_id"]))
-        limit = self.settings.team_max_calls if state.get("strategy") == "multi" else self.settings.max_calls
+        calls = sum(
+            e["kind"] == "model" for e in self.store.events(state["run_id"], state.get("revision", 1))
+        )
+        limit = call_limit(self.settings, state.get("strategy", "single"))
         if calls >= limit:
-            raise ModelFailure("已达到本任务的模型调用上限，请缩小问题范围或转人工。")
+            raise ModelBudgetExhausted("已达到当前版本的模型调用上限，请转人工处理或新建申请。")
         if not self.settings.api_key or not self.settings.model:
             raise ModelFailure("模型模式尚未配置 LLM_API_KEY 和 LLM_MODEL。请配置 .env 后重新启动。")
         if self.call_guard:
@@ -81,17 +101,18 @@ class Agents:
             token_limit = (
                 "max_completion_tokens" if "api.openai.com" in self.settings.base_url else "max_tokens"
             )
+            deepseek = urlparse(self.settings.base_url).hostname == "api.deepseek.com"
+            tool_choice = "auto"
+            if len(tools) == 1 and (not deepseek or self.settings.thinking == "disabled"):
+                tool_choice = {"type": "function", "function": {"name": tools[0]["function"]["name"]}}
             payload = {
                 "model": self.settings.model,
                 "messages": messages,
                 "tools": tools,
-                "tool_choice": "auto",
+                "tool_choice": tool_choice,
                 token_limit: self.settings.max_output_tokens,
             }
-            if (
-                urlparse(self.settings.base_url).hostname == "api.deepseek.com"
-                and self.settings.thinking != "auto"
-            ):
+            if deepseek and self.settings.thinking != "auto":
                 payload["thinking"] = {"type": self.settings.thinking}
             response = self.client.post(
                 self.settings.base_url + "/chat/completions",
@@ -122,7 +143,7 @@ class Agents:
             # Keep provider-required reasoning only in this in-memory tool dialogue, never in events/checkpoints.
             keys = (
                 ("role", "content", "tool_calls", "reasoning_content")
-                if urlparse(self.settings.base_url).hostname == "api.deepseek.com"
+                if deepseek
                 else ("role", "content", "tool_calls")
             )
             return {k: answer[k] for k in keys if k in answer}
@@ -148,8 +169,10 @@ class Agents:
             ) from exc
 
     def llm_plan(self, state):
+        latest = state["messages"][-1]
         context = None
         observed_orders = set()
+        observed_policy = False
         previous = state.get("plan")
         if previous and state.get("clarifications", 0):
             order_id = previous.get("order_id") or state.get("selected_order")
@@ -163,6 +186,7 @@ class Agents:
                 value = self.read_tool("get_policy", {"policy_id": policy["id"]}, state, "上下文恢复")
                 if "id" in value:
                     policies.append(value)
+            observed_policy = bool(policies)
             context = {
                 "previous_plan": previous,
                 "pending_question": state.get("response"),
@@ -206,8 +230,16 @@ class Agents:
             },
         ]
         self.event(state, "协调 Agent", "prompt", "使用理解提示词", {"version": PROMPT_VERSION})
-        for _ in range(self.settings.max_calls):
-            answer = self.ask(state, "协调 Agent", messages, READ_TOOLS + [final_tool])
+        for turn in range(self.settings.max_calls):
+            has_evidence = observed_policy or bool(observed_orders)
+            submit_only = turn == self.settings.max_calls - 1 and has_evidence
+            if submit_only:
+                messages.append({
+                    "role": "user",
+                    "content": "已取得核查依据，请直接使用submit_plan提交计划。信息不足时保留空字段或unknown。",
+                })
+            tools = [final_tool] if submit_only else READ_TOOLS + [final_tool]
+            answer = self.ask(state, "协调 Agent", messages, tools)
             messages.append(answer)
             calls = answer.get("tool_calls") or []
             if not calls:
@@ -227,6 +259,17 @@ class Agents:
                         raise ValueError("工具参数必须是对象")
                     if fn.get("name") == "submit_plan":
                         candidate = Plan.model_validate(args)
+                        if policy_question(latest) or (
+                            candidate.action == "inquire"
+                            and candidate.inquiry_scope == "policy"
+                            and not asks_about_order(latest)
+                            and not write_intent(latest)
+                        ):
+                            candidate = Plan(action="inquire", inquiry_scope="policy", summary="咨询通用售后规则")
+                        elif candidate.action == "inquire" and (
+                            asks_about_order(latest) or candidate.inquiry_scope == "policy"
+                        ):
+                            candidate = candidate.model_copy(update={"inquiry_scope": "order"})
                         if (
                             candidate.action not in ("handoff", "clarify")
                             and candidate.order_id
@@ -235,12 +278,17 @@ class Agents:
                             raise ValueError("请先读取目标订单，观察工具结果后再提交计划。")
                         final = candidate
                         value = {"accepted": True}
+                    elif submit_only:
+                        raise ValueError("当前轮次只允许调用submit_plan")
                     else:
-                        value = self.read_tool(fn.get("name"), args, state, "协调 Agent")
-                        if fn.get("name") == "get_order":
-                            observed_orders.add(str(args.get("order_id", "")))
-                        elif fn.get("name") == "list_orders" and isinstance(value, list):
+                        name = fn.get("name")
+                        value = self.read_tool(name, args, state, "协调 Agent")
+                        if name == "get_order" and args.get("order_id"):
+                            observed_orders.add(str(args["order_id"]))
+                        elif name == "list_orders" and isinstance(value, list):
                             observed_orders.update(o["id"] for o in value)
+                        elif (name == "search_policies" and value) or (name == "get_policy" and "id" in value):
+                            observed_policy = True
                 except (ValueError, TypeError) as exc:
                     value = {"error": str(exc)[:500]}
                 messages.append(
@@ -257,22 +305,30 @@ class Agents:
     def demo_plan(self, state):
         text = "\n".join(state["messages"])
         latest = state["messages"][-1]
-        order_matches = re.findall(r"\bO\d{4,}\b", text, re.I)
+        if policy_question(latest):
+            return Plan(action="inquire", inquiry_scope="policy", summary="咨询通用售后规则")
+        order_matches = re.findall(r"(?<![A-Za-z0-9])O\d{4,}(?![A-Za-z0-9])", text, re.I)
         order_id = order_matches[-1].upper() if order_matches else state.get("selected_order")
         if "人工" in latest or "不办了" in latest:
             action = "handoff"
+        elif asks_about_order(latest) and not write_intent(latest) and re.search(
+            r"状态|进度|签收|到哪|是否发货|发货了吗|物流|查.*订单", latest
+        ):
+            action = "inquire"
         elif (
-            re.search(r"取消(?:这笔|这张|该|当前)?(?:待发货)?订单|整单取消", text) or "cancel" in text.lower()
+            re.search(r"取消(?:这笔|这张|该|当前)?(?:待发货)?订单|整单取消", text)
+            or "cancel" in text.lower()
+            or ("取消" in text and write_intent(text))
         ):
             action = "cancel"
         elif "换货" in text or "换一" in text or "exchange" in text.lower():
             action = "exchange"
-        elif any(w in text for w in ["退货", "退掉", "退一", "退款", "退两"]) or "return" in text.lower():
+        elif any(w in text for w in ["退货", "退掉", "退一", "退款", "退两", "申请退"]) or "return" in text.lower():
             action = "return"
         else:
             action = "inquire"
         reason = "unknown"
-        if any(w in text for w in ["不喜欢", "买错", "无理由", "不想要", "尺寸不合适", "change_mind"]):
+        if any(w in text for w in ["不喜欢", "买错", "买多了", "个人原因", "无理由", "不想要", "尺寸不合适", "change_mind"]):
             reason = "change_mind"
         if any(w in text for w in ["坏", "故障", "质量", "损坏", "无法使用", "quality"]):
             reason = "quality"
@@ -309,6 +365,7 @@ class Agents:
         return Plan(
             action=action,
             order_id=order_id,
+            inquiry_scope="order" if action == "inquire" and (order_id or asks_about_order(latest)) else None,
             item_id=item_id,
             quantity=quantity,
             reason=reason,

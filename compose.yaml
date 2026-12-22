@@ -11,10 +11,14 @@ services:
       LLM_MODEL: ${LLM_MODEL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_MAX_CALLS: ${LLM_MAX_CALLS:-6}
-      LLM_TEAM_MAX_CALLS: ${LLM_TEAM_MAX_CALLS:-12}
+      LLM_TEAM_MAX_CALLS: ${LLM_TEAM_MAX_CALLS:-18}
       LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-45}
       LLM_THINKING: ${LLM_THINKING:-disabled}
       LLM_MAX_OUTPUT_TOKENS: ${LLM_MAX_OUTPUT_TOKENS:-2048}
+      AUTH_REQUIRED: "true"
+      STAFF_REVIEW_REQUIRED: "true"
+      COMMERCE_URL: ${COMMERCE_URL:-http://host.docker.internal:9000}
+      COMMERCE_BRIDGE_TOKEN: ${COMMERCE_BRIDGE_TOKEN:-}
     volumes:
       - aftercare-data:/data
     restart: unless-stopped

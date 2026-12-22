@@ -16,6 +16,7 @@ from .model_cases import CASE_BY_ID, CASES, DEFAULT_IDS
 from .models import CreateRun, ResumeRun
 from .prompts import PROMPT_VERSION
 from .store import now, uid
+from .strategies import STRATEGIES
 from .team import TEAM_VERSION
 from .workflow import Aftercare
 
@@ -36,7 +37,7 @@ class CallBudget:
             self.used += 1
 
 
-def check_row(settings, case, budget, client=None, strategy="single"):
+def check_row(settings, case, budget, client=None, strategy="single", setup=None):
     started = time.perf_counter()
     assertions, turns = [], []
     run = None
@@ -50,6 +51,9 @@ def check_row(settings, case, budget, client=None, strategy="single"):
         svc = Aftercare(replace(settings, data_dir=Path(directory), mode="llm"), client, budget.reserve)
         before = svc.store.orders("C001")
         try:
+            if setup:
+                setup(svc)
+                before = svc.store.orders("C001")
             for index, message in enumerate(case["messages"]):
                 if index == 0:
                     run = svc.start(
@@ -84,6 +88,12 @@ def check_row(settings, case, budget, client=None, strategy="single"):
                 check(
                     "assessment.amount_cents", case["amount"], (run["assessment"] or {}).get("amount_cents")
                 )
+            for field, expected in case.get("settlement", {}).items():
+                check(
+                    "assessment.settlement." + field,
+                    expected,
+                    ((run.get("assessment") or {}).get("settlement") or {}).get(field),
+                )
             semantic_pass = all(row["passed"] for row in assertions)
             if strategy == "single":
                 check("single_agent_only", False, any(e["kind"] == "delegate" for e in run["events"]))
@@ -93,8 +103,19 @@ def check_row(settings, case, budget, client=None, strategy="single"):
                 if run["status"] == "awaiting_approval":
                     check("team.agreed", True, run["assessment"].get("team_agreed"))
             if semantic_pass and run["status"] == "awaiting_approval":
+                if run["assessment"].get("requires_staff") or settings.staff_review_required:
+                    svc.ops.submit(run["id"])
+                    svc.ops.decide(
+                        run["id"],
+                        "isolated-evaluation",
+                        "approved",
+                        "隔离测试：计划及金额已匹配预期后模拟客服审批",
+                    )
                 run = svc.resume(
-                    "C001", run["id"], ResumeRun(approve=True, approval_token=run["approval_token"])
+                    "C001",
+                    run["id"],
+                    ResumeRun(approve=True, approval_token=run["approval_token"]),
+                    reviewed=True,
                 )
                 if case.get("fault"):
                     check("fault.status", "retryable", run["status"])
@@ -130,6 +151,9 @@ def check_row(settings, case, budget, client=None, strategy="single"):
                 "id": case["id"],
                 "title": case["title"],
                 "strategy": strategy,
+                "effective_strategy": run.get("effective_strategy", strategy),
+                "route_decision": run.get("route_decision", {}),
+                "self_check": run.get("self_check", {}),
                 "team": run.get("team", {}),
                 "synthesis": run.get("synthesis", {}),
                 "passed": not failures,
@@ -234,7 +258,7 @@ class ModelEvaluations:
                 or any(i not in CASE_BY_ID for i in case_ids)
             ):
                 raise ValueError("请选择有效且不重复的测试场景。")
-            if strategy not in ("single", "multi"):
+            if strategy not in STRATEGIES:
                 raise ValueError("请选择单 Agent 或多 Agent 协作。")
             if not 2 <= max_calls <= 160:
                 raise ValueError("本批次调用上限必须在 2 到 160 之间。")
@@ -324,7 +348,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Live agent evaluation; calls the configured paid provider.")
     parser.add_argument("--cases", nargs="+", default=DEFAULT_IDS, choices=list(CASE_BY_ID))
     parser.add_argument("--max-calls", type=int, default=64)
-    parser.add_argument("--strategy", choices=["single", "multi"], default="multi")
+    parser.add_argument("--strategy", choices=STRATEGIES, default="multi")
     parser.add_argument("--output", type=Path, default=Path("artifacts/model-evaluation.json"))
     args = parser.parse_args()
     cli_directory = tempfile.TemporaryDirectory(prefix="aftercare-live-cli-")

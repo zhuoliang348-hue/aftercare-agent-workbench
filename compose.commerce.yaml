@@ -1,0 +1,34 @@
+name: aftercare-commerce
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: aftercare
+      POSTGRES_PASSWORD: ${COMMERCE_DB_PASSWORD:?set .env.commerce}
+      POSTGRES_DB: medusa
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - commerce-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aftercare -d medusa"]
+      interval: 5s
+      retries: 20
+  medusa:
+    profiles: ["full"]
+    build: ./integrations/medusa
+    environment:
+      DATABASE_URL: postgres://aftercare:${COMMERCE_DB_PASSWORD}@postgres:5432/medusa?ssl_mode=disable
+      JWT_SECRET: ${COMMERCE_BRIDGE_TOKEN}
+      COOKIE_SECRET: ${COMMERCE_BRIDGE_TOKEN}
+      COMMERCE_BRIDGE_TOKEN: ${COMMERCE_BRIDGE_TOKEN}
+      STORE_CORS: http://localhost:8765
+      ADMIN_CORS: http://localhost:8765
+      AUTH_CORS: http://localhost:8765
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${COMMERCE_PORT:-9000}:9000"
+volumes:
+  commerce-postgres:

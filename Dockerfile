@@ -4,6 +4,8 @@ WORKDIR /app
 COPY requirements.lock ./
 RUN pip install --no-cache-dir -r requirements.lock && useradd --create-home appuser && mkdir /data && chown appuser /data
 COPY app ./app
+COPY datasets/tau2-retail ./datasets/tau2-retail
+COPY datasets/uci-online-retail ./datasets/uci-online-retail
 USER appuser
 ENV APP_DATA_DIR=/data
 EXPOSE 8000

@@ -9,4 +9,8 @@ __pycache__
 .ruff_cache
 artifacts
 *.egg-info
+integrations
+datasets/tau2-source
+node_modules
+.env.commerce
 

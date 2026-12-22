@@ -9,4 +9,18 @@ __pycache__/
 data/
 artifacts/*.png
 artifacts/*.log
+.env.commerce
+datasets/tau2-source/
+integrations/medusa/node_modules/
+integrations/medusa/.medusa/
+integrations/medusa/.env
+integrations/medusa/.git/
+.idea/
+.vscode/
+*.sqlite3*
+*.db
+*.bak
+*.log
+01-电商智能售后协作台-幂等恢复与风险路由.md
+
 
